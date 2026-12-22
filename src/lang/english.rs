@@ -79,14 +79,17 @@ const LETTERS: [&str; 26] = [
     "ZIY4",
 ];
 
+fn vowel_letter(c: char) -> bool {
+    c == 'y' || rules::vowel_letter(c)
+}
+
 /// A word's reading, and its strong reading at the end of a phrase.
 fn word(word: &str) -> (Vec<Piece>, Option<Vec<Piece>>) {
     if let Some((_, weak, strong)) = words::WORDS.iter().find(|(w, ..)| *w == word) {
         let strong = (!strong.is_empty()).then(|| reading(strong));
         return (reading(weak), strong);
     }
-    let vowel_letter = |c: char| matches!(c, 'a' | 'e' | 'i' | 'o' | 'u' | 'y');
-    if !word.chars().any(vowel_letter) || word.chars().count() == 1 {
+    if !word.chars().any(vowel_letter) || word.len() == 1 {
         let spelled = word
             .chars()
             .filter(char::is_ascii_lowercase)
@@ -412,6 +415,15 @@ mod tests {
         assert_eq!(say("10-20"), "WAH5N ZIH5ROW DAE5SH TUW5 ZIH5ROW");
         assert_eq!(say("$5 50%"), "FAY5V DAA5LERZ FIH5FTIY PERSEH5NT");
         assert_eq!(say("a+b"), "EY5 PLAH4S BIY5");
+    }
+
+    #[test]
+    fn accented_letters_keep_their_sound() {
+        assert_eq!(say("café"), "KAE5FEY");
+        assert_eq!(say("naïve"), "NAA5IYV");
+        assert_eq!(say("Zoë"), "ZOW5IY");
+        assert_eq!(say("été"), "EY5TEY");
+        assert_eq!(say("piñata"), "PIY5NYAETAH");
     }
 
     #[test]

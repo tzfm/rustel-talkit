@@ -5,7 +5,7 @@
 //! vowel, `n` or `s` stresses the second-to-last syllable and any other
 //! ending stresses the last one.
 
-use super::rules::{Rule, rule, sounds};
+use super::rules::{Rule, plain, rule, sounds};
 use super::{Piece, Sounds, Token};
 use crate::phonetic::Ph;
 
@@ -72,14 +72,8 @@ fn normalize(word: &str) -> (String, Option<usize>) {
     let mut out = String::with_capacity(word.len());
     let mut accent = None;
     for c in word.chars().filter(|&c| c != '\'') {
-        let folded = match c {
-            'á' | 'à' | 'â' | 'ä' => 'a',
-            'é' | 'è' | 'ê' | 'ë' => 'e',
-            'í' | 'ì' | 'î' | 'ï' => 'i',
-            'ó' | 'ò' | 'ô' | 'ö' => 'o',
-            'ú' | 'ù' | 'û' => 'u',
-            c => c,
-        };
+        // The dots of `ü` are no accent: they sound the `u` of `güe`.
+        let folded = if c == 'ü' { c } else { plain(c) };
         if folded != c {
             accent = Some(out.chars().count());
         }
