@@ -46,7 +46,7 @@ the feature off and links no audio stack:
 
 ```toml
 [dependencies]
-rustel-talkit = { git = "https://github.com/tzfm/rustel-talkit", tag = "v0.1.0", default-features = false }
+rustel-talkit = { git = "https://github.com/tzfm/rustel-talkit", tag = "v0.1.2", default-features = false }
 ```
 
 ```rust

@@ -11,7 +11,7 @@
 //!   vowel, as in `default`, and its own vowel weakens: `con` reads `KAXN`,
 //!   `com` reads `KUM` and `in` reads `IN`.
 
-use super::Sounds;
+use super::{Sounds, vowel_letter};
 use crate::phonetic::Ph;
 
 /// Endings that put the stress on the vowel just before them, by spelling,
@@ -79,10 +79,6 @@ fn can_carry(ph: Ph) -> bool {
         )
 }
 
-fn vowel_letter(c: char) -> bool {
-    matches!(c, 'a' | 'e' | 'i' | 'o' | 'u' | 'y')
-}
-
 /// Whether consonant letters can start a syllable, as `st` and `pl` can and
 /// `nd` cannot.
 fn onset(c: &[char]) -> bool {
@@ -103,14 +99,11 @@ fn onset(c: &[char]) -> bool {
 /// `render` keeps its stress where `return` passes it on.
 fn prefix(word: &str) -> Option<(Weak, usize)> {
     let found = PREFIXES.iter().find(|(p, _, not_before)| {
-        let rest: Vec<char> = word[p.len().min(word.len())..].chars().collect();
-        let cluster: Vec<char> = rest
-            .iter()
-            .copied()
-            .take_while(|&c| !vowel_letter(c))
-            .collect();
-        word.len() > p.len() + 2
-            && word.starts_with(p)
+        let Some(rest) = word.strip_prefix(p) else {
+            return false;
+        };
+        let cluster: Vec<char> = rest.chars().take_while(|&c| !vowel_letter(c)).collect();
+        rest.chars().count() > 2
             && !cluster.is_empty()
             && !not_before.contains(cluster[0])
             && (!p.ends_with(vowel_letter) || onset(&cluster))

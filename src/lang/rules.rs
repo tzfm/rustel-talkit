@@ -51,11 +51,20 @@ pub(crate) const fn rule(
 /// A word as the rules read it: lowercase letters with a space at each end.
 struct Text(Vec<char>);
 
-fn vowel_letter(c: char) -> bool {
-    matches!(
-        c,
-        'a' | 'e' | 'i' | 'o' | 'u' | 'á' | 'é' | 'í' | 'ó' | 'ú' | 'ü'
-    )
+/// The plain letter of an accented vowel. Any other letter stays.
+pub(crate) fn plain(c: char) -> char {
+    match c {
+        'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'í' | 'ì' | 'î' | 'ï' => 'i',
+        'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ø' => 'o',
+        'ú' | 'ù' | 'û' | 'ü' => 'u',
+        c => c,
+    }
+}
+
+pub(crate) fn vowel_letter(c: char) -> bool {
+    matches!(plain(c), 'a' | 'e' | 'i' | 'o' | 'u')
 }
 
 impl Text {

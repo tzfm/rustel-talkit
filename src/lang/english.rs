@@ -79,14 +79,17 @@ const LETTERS: [&str; 26] = [
     "ZIY4",
 ];
 
+fn vowel_letter(c: char) -> bool {
+    c == 'y' || rules::vowel_letter(c)
+}
+
 /// A word's reading, and its strong reading at the end of a phrase.
 fn word(word: &str) -> (Vec<Piece>, Option<Vec<Piece>>) {
     if let Some((_, weak, strong)) = words::WORDS.iter().find(|(w, ..)| *w == word) {
         let strong = (!strong.is_empty()).then(|| reading(strong));
         return (reading(weak), strong);
     }
-    let vowel_letter = |c: char| matches!(c, 'a' | 'e' | 'i' | 'o' | 'u' | 'y');
-    if !word.chars().any(vowel_letter) || word.chars().count() == 1 {
+    if !word.chars().any(vowel_letter) || word.len() == 1 {
         let spelled = word
             .chars()
             .filter(char::is_ascii_lowercase)
@@ -152,7 +155,8 @@ fn under_thousand(n: usize, out: &mut Vec<Sounds>) {
 
 /// A number token as words and marks.
 fn number(text: &str) -> Vec<Piece> {
-    let (whole, fraction) = text.split_once('.').unwrap_or((text, ""));
+    let mut parts = text.split('.');
+    let whole = parts.next().unwrap_or_default();
     let mut out: Vec<Piece> = Vec::new();
     let mut words: Vec<Sounds> = Vec::new();
     if whole.contains(',') {
@@ -210,13 +214,10 @@ fn number(text: &str) -> Vec<Piece> {
             _ => words.extend(digits.bytes().map(|d| sounds(UNITS[usize::from(d - b'0')]))),
         }
     }
-    if !fraction.is_empty() {
+    // A version such as `1.2.3` has two points.
+    for digits in parts {
         words.push(sounds("POY5NT"));
-        words.extend(
-            fraction
-                .bytes()
-                .map(|d| sounds(UNITS[usize::from(d - b'0')])),
-        );
+        words.extend(digits.bytes().map(|d| sounds(UNITS[usize::from(d - b'0')])));
     }
     out.extend(words.into_iter().map(Piece::Word));
     out
@@ -400,13 +401,29 @@ mod tests {
             say("1,234"),
             "WAH5N THAW5ZIND, TUW5 /HUN5DRIHD THER5TIY FOH5R"
         );
+        assert_eq!(say("1,2,3"), "WAH5N, TUW5, THRIY5");
+        assert_eq!(
+            say("1234,567"),
+            "TWEH5LV THER2TIY FOH5R, FAY5V /HUN5DRIHD SIH5KSTIY SEH5VIN"
+        );
         assert_eq!(say("3.14"), "THRIY5 POY5NT WAH5N FOH5R");
+        assert_eq!(say("1.2.3"), "WAH5N POY5NT TUW5 POY5NT THRIY5");
         assert_eq!(say("7:30"), "SEH5VIN THER2TIY");
         assert_eq!(say("9:00"), "NAY5N OWKLAA5K");
+        assert_eq!(say("1000:30"), "WAH5N THAW5ZIHND. THER5TIY");
         assert_eq!(say("3/4"), "THRIY5 SLAE5SH FOH5R");
         assert_eq!(say("10-20"), "WAH5N ZIH5ROW DAE5SH TUW5 ZIH5ROW");
         assert_eq!(say("$5 50%"), "FAY5V DAA5LERZ FIH5FTIY PERSEH5NT");
         assert_eq!(say("a+b"), "EY5 PLAH4S BIY5");
+    }
+
+    #[test]
+    fn accented_letters_keep_their_sound() {
+        assert_eq!(say("café"), "KAE5FEY");
+        assert_eq!(say("naïve"), "NAA5IYV");
+        assert_eq!(say("Zoë"), "ZOW5IY");
+        assert_eq!(say("été"), "EY5TEY");
+        assert_eq!(say("piñata"), "PIY5NYAETAH");
     }
 
     #[test]
