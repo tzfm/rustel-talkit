@@ -62,9 +62,35 @@ enum Token {
     Mark(char),
 }
 
+/// Where the number that starts at `start` ends. It is a time such as
+/// `7:30`, or a count such as `1,500.25`: a comma stays in it before three
+/// digits, and a point before any. The commas of `1,2,3` are pauses.
+fn number_end(chars: &[char], start: usize) -> usize {
+    let digits = |from: usize| {
+        chars[from..]
+            .iter()
+            .take_while(|c| c.is_ascii_digit())
+            .count()
+    };
+    let mark = |at: usize, mark: char| chars.get(at) == Some(&mark);
+    let first = digits(start);
+    let mut end = start + first;
+    if first <= 3 {
+        if mark(end, ':') && digits(end + 1) == 2 {
+            return end + 3;
+        }
+        while mark(end, ',') && digits(end + 1) == 3 {
+            end += 4;
+        }
+    }
+    while mark(end, '.') && digits(end + 1) > 0 {
+        end += 1 + digits(end + 1);
+    }
+    end
+}
+
 /// Split text into words, numbers, signs and marks. Every other character
-/// separates words. A comma or point between digits stays in the number,
-/// so `1,500.25` is one token, and so does the colon of a time like `7:30`.
+/// separates words.
 fn tokenize(text: &str) -> Vec<Token> {
     let chars: Vec<char> = text.chars().collect();
     let digit_at = |k: usize| chars.get(k).is_some_and(char::is_ascii_digit);
@@ -74,16 +100,7 @@ fn tokenize(text: &str) -> Vec<Token> {
         let c = chars[i];
         if c.is_ascii_digit() {
             let start = i;
-            while digit_at(i)
-                || (matches!(chars.get(i), Some(',' | '.')) && digit_at(i + 1) && digit_at(i - 1))
-                || (chars.get(i) == Some(&':')
-                    && digit_at(i - 1)
-                    && digit_at(i + 1)
-                    && digit_at(i + 2)
-                    && !digit_at(i + 3))
-            {
-                i += 1;
-            }
+            i = number_end(&chars, start);
             let tied = |k: Option<usize>| {
                 k.and_then(|k| chars.get(k))
                     .is_some_and(|&c| matches!(c, '/' | '-'))

@@ -266,7 +266,8 @@ fn count(n: usize, out: &mut Vec<&'static str>) {
 /// digits one by one, thousands commas as a count with a pause at each
 /// comma, and a point as `y`, the digits one by one and `decimal`.
 fn number(text: &str) -> Vec<Piece> {
-    let (whole, fraction) = text.split_once('.').unwrap_or((text, ""));
+    let mut parts = text.split('.');
+    let whole = parts.next().unwrap_or_default();
     let digit = |d: u8| UNITS[usize::from(d - b'0')];
     let mut out: Vec<Piece> = Vec::new();
     let mut words: Vec<&'static str> = Vec::new();
@@ -300,9 +301,11 @@ fn number(text: &str) -> Vec<Piece> {
             _ => words.extend(digits.bytes().map(digit)),
         }
     }
-    if !fraction.is_empty() {
+    for digits in parts {
         words.push("IY");
-        words.extend(fraction.bytes().map(digit));
+        words.extend(digits.bytes().map(digit));
+    }
+    if text.contains('.') {
         words.push("DEH5SIYMAAL");
     }
     out.extend(words.into_iter().map(|w| Piece::Word(sounds_of(w))));
@@ -370,6 +373,11 @@ mod tests {
         assert_eq!(say("16"), "DIYEHSIY SEY5S");
         assert_eq!(say("2024"), "DOH5S MIY5L VEY5NTEHIY KWAA5TROH");
         assert_eq!(say("1,500"), "MIY5L, KIYNIYEH4NTOHS");
+        assert_eq!(
+            say("1234,5"),
+            "MIY5L DOH5S SIYEH4NTOHS TREY5NTAAIY KWAA5TROH, SIY5NXKOH"
+        );
         assert_eq!(say("3.5"), "TREY5S IY SIY5NXKOH DEH5SIYMAAL");
+        assert_eq!(say("1.2.3"), "UW4NOH IY DOH5S IY TREY5S DEH5SIYMAAL");
     }
 }
